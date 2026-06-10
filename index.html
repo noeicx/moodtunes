@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood → Melody</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --text-color: #333;
+            --primary: #4A90E2;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            transition: background-color 0.5s ease;
+        }
+
+        /* Navigation Bar */
+        nav {
+            width: 100%;
+            padding: 15px 40px;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .nav-brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .nav-links button {
+            background: none;
+            border: none;
+            font-size: 1rem;
+            margin-left: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #555;
+            transition: color 0.2s;
+        }
+
+        .nav-links button:hover {
+            color: var(--primary);
+        }
+
+        header {
+            margin-top: 40px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        p.subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .mood-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            max-width: 800px;
+            margin-bottom: 40px;
+            padding: 0 20px;
+        }
+
+        .mood-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            background-color: #fff;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .mood-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        /* Song Display Area */
+        .display-wrapper {
+            width: 90%;
+            max-width: 800px;
+            min-height: 320px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            box-sizing: border-box;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: background 0.8s ease;
+            background: linear-gradient(135deg, #e0e0e0, #ffffff);
+            position: relative;
+        }
+
+        .song-text {
+            font-size: 1.6rem;
+            line-height: 1.5;
+            color: #fff;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+            min-height: 120px;
+            margin-bottom: 20px;
+        }
+
+        .actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .actions.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            padding: 12px 24px;
+            border: 2px solid #fff;
+            background: transparent;
+            color: #fff;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s, color 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .action-btn:hover {
+            background: #fff;
+            color: #333;
+        }
+
+        .action-btn.filled {
+            background: #fff;
+            color: #333;
+        }
+
+        .action-btn.filled:hover {
+            background: rgba(255,255,255,0.8);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 3px;
+            background-color: #fff;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            position: relative;
+            text-align: center;
+        }
+
+        .modal h2 {
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: #888;
+        }
+
+        /* Library List */
+        .library-list {
+            list-style: none;
+            padding: 0;
+            max-height: 300px;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .library-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            background: #fdfdfd;
+        }
+
+        .library-item:last-child {
+            border-bottom: none;
+        }
+
+        .song-info strong {
+            display: block;
+            font-size: 1.1rem;
+        }
+
+        .song-info span {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .play-link {
+            padding: 8px 15px;
+            background: var(--primary);
+            color: #fff;
+            text-decoration: none;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        /* Auth Form Elements */
+        .auth-step {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .auth-step.active {
+            display: flex;
+        }
+
+        .auth-form input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        .auth-form button.primary-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .google-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 12px;
+            background: #fff;
+            color: #333;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .google-btn:hover {
+            background: #f8f9fa;
+        }
+
+        .google-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .back-link {
+            font-size: 0.9rem;
+            color: var(--primary);
+            cursor: pointer;
+            text-decoration: underline;
+            background: none;
+            border: none;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-brand">MoodTunes</div>
+        <div class="nav-links">
+            <button id="nav-library-btn">My Library</button>
+            <button id="nav-auth-btn">Sign Up / Log In</button>
+        </div>
+    </nav>
+
+    <header>
+        <h1>Mood → Melody</h1>
+        <p class="subtitle">Select your mood. Find your soundtrack.</p>
+    </header>
+
+    <div class="mood-container" id="mood-container">
+        </div>
+
+    <div class="display-wrapper" id="display-wrapper">
+        <div class="song-text">
+            <span id="song-content">Waiting to match your mood...</span><span class="cursor" id="cursor" style="display:none;">&nbsp;</span>
+        </div>
+        
+        <div class="actions" id="action-buttons">
+            <button class="action-btn" id="generate-btn">Shuffle Again</button>
+            <button class="action-btn" id="save-btn">Save to Library</button>
+            <a href="#" target="_blank" class="action-btn filled" id="listen-btn">▶ Listen</a>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="auth-modal">
+        <div class="modal auth-form">
+            <button class="close-btn" onclick="closeModals()">×</button>
+            
+            <div id="step-1" class="auth-step active">
+                <h2>Welcome to MoodTunes</h2>
+                <p style="color: #666; font-size: 0.9rem;">Log in to save your mood-matching tracks.</p>
+                <button class="google-btn" id="btn-continue-google">
+                    <svg class="google-icon" viewBox="0 0 24 24">
+                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                    </svg>
+                    Continue with Google
+                </button>
+            </div>
+
+            <div id="step-2" class="auth-step">
+                <h2>Sign in with Google</h2>
+                <p style="color: #666; font-size: 0.9rem;">Enter your Gmail address to link your account.</p>
+                <input type="email" id="google-email" placeholder="Email or phone">
+                <button class="primary-btn" id="btn-send-code">Next</button>
+                <button class="back-link" onclick="goToStep('step-1')">Back</button>
+            </div>
+
+            <div id="step-3" class="auth-step">
+                <h2>Verify it's you</h2>
+                <p style="color: #666; font-size: 0.9rem;">We sent a verification code to <br><strong id="display-email"></strong></p>
+                <input type="text" id="otp-input" placeholder="Enter 4-digit code" maxlength="4">
+                <button class="primary-btn" id="btn-verify-code">Verify Code</button>
+                <button class="back-link" onclick="goToStep('step-2')">Change Email</button>
+            </div>
+
+            <div id="step-4" class="auth-step">
+                <h2>Account Linked!</h2>
+                <p style="color: #666; font-size: 0.9rem;">Google account verified. Now, choose a display name for your MoodTunes profile.</p>
+                <input type="text" id="username-input" placeholder="Choose a username">
+                <button class="primary-btn" id="btn-finish-signup">Complete Profile</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="library-modal">
+        <div class="modal">
+            <button class="close-btn" onclick="closeModals()">×</button>
+            <h2 style="text-align: left;">My Playlist</h2>
+            <ul class="library-list" id="library-list">
+                </ul>
+        </div>
+    </div>
+
+    <script>
+        // 1. Updated Data with Direct URLs
+        const moodData = {
+            happy: {
+                gradient: 'linear-gradient(135deg, #FFD700, #FFA500)',
+                songs: [
+                    { title: "Dynamite", artist: "BTS", reason: "An upbeat, energetic track to keep those good vibes rolling!", url: "https://www.youtube.com/watch?v=gdZLi9oWNZg" },
+                    { title: "As It Was", artist: "Harry Styles", reason: "A catchy, bright pop song perfect for a sunny, happy mood.", url: "https://www.youtube.com/watch?v=H5v3kku4y6Q" },
+                    { title: "Feel Special", artist: "TWICE", reason: "A glittering K-pop anthem that makes you feel exactly that—special and happy.", url: "https://www.youtube.com/watch?v=3ymwOvzhwHs" },
+                    { title: "Walking On Sunshine", artist: "Katrina & The Waves", reason: "A classic feel-good song that will instantly put a smile on your face.", url: "https://www.youtube.com/watch?v=iPUmE-tne5U" }
+                ]
+            },
+            sad: {
+                gradient: 'linear-gradient(135deg, #4b6cb7, #182848)',
+                songs: [
+                    { title: "Someone Like You", artist: "Adele", reason: "Sometimes you just need a powerful ballad to let all the sadness out.", url: "https://www.youtube.com/watch?v=hLQl3WQQoQ0" },
+                    { title: "Loser", artist: "BIGBANG", reason: "An emotional track that captures the feeling of loneliness and self-doubt.", url: "https://www.youtube.com/watch?v=1CTced9CMMk" },
+                    { title: "Glimpse of Us", artist: "Joji", reason: "A hauntingly beautiful, melancholic song to sit with your heavy feelings.", url: "https://www.youtube.com/watch?v=N7KZ58vdHxg" },
+                    { title: "Yawn", artist: "SEVENTEEN", reason: "A gentle, beautiful reminder that it's okay to let it all out and rest.", url: "https://www.youtube.com/watch?v=DceBfU1O0gQ" }
+                ]
+            },
+            motivated: {
+                gradient: 'linear-gradient(135deg, #FF416C, #FF4B2B)',
+                songs: [
+                    { title: "God's Menu", artist: "Stray Kids", reason: "An incredibly intense, high-energy track to get you completely fired up.", url: "https://www.youtube.com/watch?v=TQTlCHxyuu8" },
+                    { title: "Stronger (What Doesn't Kill You)", artist: "Kelly Clarkson", reason: "The ultimate pop anthem for pushing through and coming out on top.", url: "https://www.youtube.com/watch?v=Xn676-fLq7I" },
+                    { title: "Fighting", artist: "BSS", reason: "The perfect hype song to get you moving and crushing your tasks!", url: "https://www.youtube.com/watch?v=mBXBOLG06Wc" },
+                    { title: "Unstoppable", artist: "Sia", reason: "Listen to this and you'll feel like you can conquer absolutely anything.", url: "https://www.youtube.com/watch?v=cxjvTXo9WWM" }
+                ]
+            },
+            calm: {
+                gradient: 'linear-gradient(135deg, #56CCF2, #2F80ED)',
+                songs: [
+                    { title: "Ditto", artist: "NewJeans", reason: "A cozy, nostalgic beat that feels like a warm breeze on a quiet day.", url: "https://www.youtube.com/watch?v=pSUydWEqKwE" },
+                    { title: "august", artist: "Taylor Swift", reason: "A breezy, beautifully layered song to help you maintain that inner peace.", url: "https://www.youtube.com/watch?v=nn_0zPAfyo8" },
+                    { title: "Through the Night", artist: "IU", reason: "A gentle acoustic ballad perfect for unwinding and finding your center.", url: "https://www.youtube.com/watch?v=BzYnNdPeCQw" },
+                    { title: "Sunrise", artist: "Norah Jones", reason: "Smooth and jazzy, this track is the definition of a relaxing morning.", url: "https://www.youtube.com/watch?v=fd02pGJx0s0" }
+                ]
+            },
+            angry: {
+                gradient: 'linear-gradient(135deg, #cb2d3e, #ef473a)',
+                songs: [
+                    { title: "good 4 u", artist: "Olivia Rodrigo", reason: "Let out that frustration with this upbeat, angsty pop-punk track.", url: "https://www.youtube.com/watch?v=gNi_6U5Pm_o" },
+                    { title: "Kill This Love", artist: "BLACKPINK", reason: "A hard-hitting, fierce anthem perfect for marching off your anger.", url: "https://www.youtube.com/watch?v=2S24-y0Ij3Y" },
+                    { title: "Bad Blood", artist: "Taylor Swift", reason: "Sometimes you just need to sing along loudly about being wronged.", url: "https://www.youtube.com/watch?v=QcIy9NiNbmo" },
+                    { title: "CHEERS", artist: "SVT Leaders", reason: "Unapologetic confidence and heavy beats to vent it all out.", url: "https://www.youtube.com/watch?v=lzJm0H7yB-M" }
+                ]
+            },
+            anxious: {
+                gradient: 'linear-gradient(135deg, #8E2DE2, #4A00E0)',
+                songs: [
+                    { title: "Breathin", artist: "Ariana Grande", reason: "A pop reminder to just keep breathing when things feel overwhelming.", url: "https://www.youtube.com/watch?v=kN0iD0pI3o0" },
+                    { title: "Blue & Grey", artist: "BTS", reason: "A soft, acoustic pop-ballad that validates your worries and offers comfort.", url: "https://www.youtube.com/watch?v=awhPBwIty8A" },
+                    { title: "Weightless", artist: "Marconi Union", reason: "Scientifically proven to reduce anxiety, just close your eyes and listen.", url: "https://www.youtube.com/watch?v=UfcAVejslrU" },
+                    { title: "Hug", artist: "SEVENTEEN", reason: "When things feel like too much, let this warm track wrap you in an embrace.", url: "https://www.youtube.com/watch?v=zTfNlB21zX4" }
+                ]
+            },
+            romantic: {
+                gradient: 'linear-gradient(135deg, #ff9a9e, #fecfef)',
+                songs: [
+                    { title: "Perfect", artist: "Ed Sheeran", reason: "The quintessential modern love song for when you're completely smitten.", url: "https://www.youtube.com/watch?v=2Vv-BfVoq4g" },
+                    { title: "Cupid", artist: "FIFTY FIFTY", reason: "A sweet, dreamy, and infectious pop song about looking for love.", url: "https://www.youtube.com/watch?v=Qc7_zRjH808" },
+                    { title: "Love Scenario", artist: "iKON", reason: "A catchy, upbeat K-pop classic that feels like a romantic movie soundtrack.", url: "https://www.youtube.com/watch?v=vecSVX1QYbQ" },
+                    { title: "Lover", artist: "Taylor Swift", reason: "A warm, waltzing track perfect for romantic daydreams.", url: "https://www.youtube.com/watch?v=-BjZmE2gtdo" }
+                ]
+            },
+            confident: {
+                gradient: 'linear-gradient(135deg, #F1C40F, #D35400)',
+                songs: [
+                    { title: "Flowers", artist: "Miley Cyrus", reason: "An empowering pop anthem about loving and relying on yourself.", url: "https://www.youtube.com/watch?v=G7KNmW9a75Y" },
+                    { title: "I AM", artist: "IVE", reason: "A glamorous, high-energy K-pop track that makes you feel like the main character.", url: "https://www.youtube.com/watch?v=6ZUIwj3FgCE" },
+                    { title: "Boss Bitch", artist: "Doja Cat", reason: "Put this on and strut. Pure, unfiltered confidence in a song.", url: "https://www.youtube.com/watch?v=RsW66teC0BQ" },
+                    { title: "HOT", artist: "SEVENTEEN", reason: "Keep that confidence blazing with this powerful, unstoppable track.", url: "https://www.youtube.com/watch?v=gRnuFC4Ualw" }
+                ]
+            },
+            nostalgic: {
+                gradient: 'linear-gradient(135deg, #B79891, #94716B)',
+                songs: [
+                    { title: "Yellow", artist: "Coldplay", reason: "A timeless alternative rock track that feels like looking back at fond memories.", url: "https://www.youtube.com/watch?v=yKNxeF4KMsY" },
+                    { title: "Into the New World", artist: "Girls' Generation", reason: "The ultimate K-pop debut song that evokes a feeling of youth and hope.", url: "https://www.youtube.com/watch?v=0k2Zzkw_-0I" },
+                    { title: "Night Changes", artist: "One Direction", reason: "A beautiful, slightly bittersweet song about growing up and the passage of time.", url: "https://www.youtube.com/watch?v=syFZfO_wfMQ" },
+                    { title: "Dust", artist: "SEVENTEEN", reason: "A retro-synth track perfect for reflecting on the people who shaped you.", url: "https://www.youtube.com/watch?v=YpB01A0l7-U" }
+                ]
+            },
+            tired: {
+                gradient: 'linear-gradient(135deg, #2c3e50, #3498db)',
+                songs: [
+                    { title: "Fix You", artist: "Coldplay", reason: "A slow-building, deeply comforting song for when you have nothing left in the tank.", url: "https://www.youtube.com/watch?v=k4V3Mo61fJM" },
+                    { title: "Zombie", artist: "DAY6", reason: "A rock track that perfectly captures the mundane exhaustion of everyday life.", url: "https://www.youtube.com/watch?v=k8vON2EeeHQ" },
+                    { title: "The Lazy Song", artist: "Bruno Mars", reason: "Because sometimes being tired means explicitly choosing to do absolutely nothing.", url: "https://www.youtube.com/watch?v=fLexgOxsZu0" },
+                    { title: "Circles", artist: "SEVENTEEN", reason: "A healing reminder that even when you're exhausted, things will come full circle.", url: "https://www.youtube.com/watch?v=8bX5w4qG63c" }
+                ]
+            }
+        };
+
+        // 2. Global State & DOM Elements
+        let currentUser = localStorage.getItem('moodTunesUser') || null;
+        let myLibrary = JSON.parse(localStorage.getItem('moodTunesLibrary')) || [];
+        
+        let currentMood = '';
+        let currentSongData = null;
+        let typingTimeout;
+        
+        // Auth State Simulation
+        let simulatedEmail = '';
+        let generatedCode = '';
+
+        const moodContainer = document.getElementById('mood-container');
+        const displayWrapper = document.getElementById('display-wrapper');
+        const songContent = document.getElementById('song-content');
+        const cursor = document.getElementById('cursor');
+        const actionButtons = document.getElementById('action-buttons');
+        
+        const generateBtn = document.getElementById('generate-btn');
+        const saveBtn = document.getElementById('save-btn');
+        const listenBtn = document.getElementById('listen-btn');
+
+        const navAuthBtn = document.getElementById('nav-auth-btn');
+        const navLibraryBtn = document.getElementById('nav-library-btn');
+        const authModal = document.getElementById('auth-modal');
+        const libraryModal = document.getElementById('library-modal');
+        const libraryList = document.getElementById('library-list');
+
+        // 3. Initialization
+        function init() {
+            updateNavUI();
+            
+            Object.keys(moodData).forEach(mood => {
+                const btn = document.createElement('button');
+                btn.className = 'mood-btn';
+                btn.innerText = mood.charAt(0).toUpperCase() + mood.slice(1);
+                btn.addEventListener('click', () => generateSong(mood));
+                moodContainer.appendChild(btn);
+            });
+        }
+
+        function updateNavUI() {
+            if (currentUser) {
+                navAuthBtn.innerText = `Log Out (${currentUser})`;
+            } else {
+                navAuthBtn.innerText = 'Sign Up / Log In';
+            }
+        }
+
+        // 4. Song Generation
+        function generateSong(mood) {
+            currentMood = mood;
+            displayWrapper.style.background = moodData[mood].gradient;
+            actionButtons.classList.remove('visible');
+            songContent.innerText = '';
+            cursor.style.display = 'inline-block';
+            
+            clearTimeout(typingTimeout);
+
+            const songsArray = moodData[mood].songs;
+            currentSongData = songsArray[Math.floor(Math.random() * songsArray.length)];
+
+            // Direct URL assignment instead of search query
+            listenBtn.href = currentSongData.url;
+
+            const textToType = `How about listening to "${currentSongData.title}" by ${currentSongData.artist}?\n\n${currentSongData.reason}`;
+
+            typeWriter(textToType, 0, () => {
+                actionButtons.classList.add('visible');
+                cursor.style.display = 'none';
+            });
+        }
+
+        function typeWriter(text, index, callback) {
+            if (index < text.length) {
+                if(text.charAt(index) === '\n') {
+                    songContent.innerHTML += '<br>';
+                } else {
+                    songContent.innerHTML += text.charAt(index);
+                }
+                typingTimeout = setTimeout(() => typeWriter(text, index + 1, callback), 30);
+            } else {
+                if (callback) callback();
+            }
+        }
+
+        // 5. Modals & Navigation
+        function openAuthModal() {
+            goToStep('step-1'); 
+            authModal.style.display = 'flex';
+        }
+
+        function openLibraryModal() {
+            renderLibrary();
+            libraryModal.style.display = 'flex';
+        }
+
+        function closeModals() {
+            authModal.style.display = 'none';
+            libraryModal.style.display = 'none';
+        }
+
+        function renderLibrary() {
+            libraryList.innerHTML = '';
+            if (myLibrary.length === 0) {
+                libraryList.innerHTML = '<li style="text-align:center; color:#888; padding: 20px;">Your playlist is empty. Generate a song and save it!</li>';
+                return;
+            }
+
+            myLibrary.forEach(song => {
+                const li = document.createElement('li');
+                li.className = 'library-item';
+                
+                // Fallback for older saved songs before the URL update
+                const songLink = song.url || `https://www.youtube.com/results?search_query=${encodeURIComponent(song.title + ' ' + song.artist)}`;
+
+                li.innerHTML = `
+                    <div class="song-info">
+                        <strong>${song.title}</strong>
+                        <span>${song.artist} • Saved from: ${song.mood}</span>
+                    </div>
+                    <a href="${songLink}" target="_blank" class="play-link">Play</a>
+                `;
+                libraryList.appendChild(li);
+            });
+        }
+
+        // 6. Interactive Auth Flow (Simulation)
+        function goToStep(stepId) {
+            document.querySelectorAll('.auth-step').forEach(el => el.classList.remove('active'));
+            document.getElementById(stepId).classList.add('active');
+        }
+
+        document.getElementById('btn-continue-google').addEventListener('click', () => {
+            goToStep('step-2');
+        });
+
+        document.getElementById('btn-send-code').addEventListener('click', () => {
+            const emailInput = document.getElementById('google-email').value.trim();
+            if (emailInput && emailInput.includes('@')) {
+                simulatedEmail = emailInput;
+                document.getElementById('display-email').innerText = simulatedEmail;
+                
+                generatedCode = Math.floor(1000 + Math.random() * 9000).toString();
+                
+                goToStep('step-3');
+                
+                setTimeout(() => {
+                    alert(`SIMULATED GOOGLE EMAIL\n\nTo: ${simulatedEmail}\nYour MoodTunes verification code is: ${generatedCode}`);
+                }, 800);
+            } else {
+                alert("Please enter a valid email address.");
+            }
+        });
+
+        document.getElementById('btn-verify-code').addEventListener('click', () => {
+            const enteredCode = document.getElementById('otp-input').value.trim();
+            if (enteredCode === generatedCode) {
+                goToStep('step-4');
+            } else {
+                alert("Incorrect code. Please check the simulated email alert and try again.");
+            }
+        });
+
+        document.getElementById('btn-finish-signup').addEventListener('click', () => {
+            const usernameInput = document.getElementById('username-input').value.trim();
+            if (usernameInput) {
+                currentUser = usernameInput;
+                localStorage.setItem('moodTunesUser', currentUser);
+                
+                document.getElementById('google-email').value = '';
+                document.getElementById('otp-input').value = '';
+                document.getElementById('username-input').value = '';
+                
+                updateNavUI();
+                closeModals();
+            } else {
+                alert("Please choose a username.");
+            }
+        });
+
+        // 7. General Event Listeners
+        generateBtn.addEventListener('click', () => {
+            if (currentMood) generateSong(currentMood);
+        });
+
+        saveBtn.addEventListener('click', () => {
+            if (!currentUser) {
+                openAuthModal();
+                return;
+            }
+            if (!currentSongData) return;
+
+            const alreadySaved = myLibrary.some(s => s.title === currentSongData.title);
+            if (alreadySaved) {
+                alert("This song is already in your library!");
+                return;
+            }
+
+            myLibrary.push({
+                title: currentSongData.title,
+                artist: currentSongData.artist,
+                mood: currentMood,
+                url: currentSongData.url // Save the direct URL to the library
+            });
+            
+            localStorage.setItem('moodTunesLibrary', JSON.stringify(myLibrary));
+            
+            saveBtn.innerText = "✓ Saved";
+            setTimeout(() => { saveBtn.innerText = "Save to Library"; }, 2000);
+        });
+
+        navAuthBtn.addEventListener('click', () => {
+            if (currentUser) {
+                currentUser = null;
+                localStorage.removeItem('moodTunesUser');
+                updateNavUI();
+            } else {
+                openAuthModal();
+            }
+        });
+
+        navLibraryBtn.addEventListener('click', () => {
+            if (!currentUser) {
+                openAuthModal();
+            } else {
+                openLibraryModal();
+            }
+        });
+
+        window.onclick = function(event) {
+            if (event.target === authModal) closeModals();
+            if (event.target === libraryModal) closeModals();
+        }
+
+        // Run setup
+        init();
+
+    </script>
+</body>
+</html>
